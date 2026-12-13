@@ -41,8 +41,8 @@ jobs:
             echo "merged=true" >> "$GITHUB_OUTPUT"
           else
             title="upstream sync conflict: telegram ${version}"
-            if [ -z "$(gh issue list --search "\"$title\" in:title" --state open --json number --jq '.[0].number')" ]; then
-              gh issue create --title "$title" --body "Automatic merge of DrKLO/Telegram master ($(git rev-parse --short upstream/master)) into \`release\` has conflicts in:
+            if [ -z "$(gh issue list --repo "$GITHUB_REPOSITORY" --search "\"$title\" in:title" --state open --json number --jq '.[0].number')" ]; then
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "Automatic merge of DrKLO/Telegram master ($(git rev-parse --short upstream/master)) into \`release\` has conflicts in:
 
           $(git diff --name-only --diff-filter=U | sed 's/^/- /')
 

@@ -510,7 +510,7 @@ public class MapLibreMapsProvider implements IMapsProvider {
             }
 
             @Override
-            public void setRotation(int rotation) {
+            public void setRotation(float rotation) {
                 this.rotation = rotation;
                 pushMarkers();
             }

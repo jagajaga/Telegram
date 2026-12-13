@@ -58,6 +58,19 @@ public class CallRecorder {
     private static final int MAX_MIC_BACKLOG = OUT_RATE; // 1 s
 
     private static volatile CallRecorder active;
+
+    /** The call's PCM, from the WebRTC module's audio threads (the module cannot call this class itself). */
+    private static final org.webrtc.audio.CallAudioTap.Listener TAP = new org.webrtc.audio.CallAudioTap.Listener() {
+        @Override
+        public void onCaptured(ByteBuffer buffer, int bytes, int sampleRate, int channels) {
+            onMicPcm(buffer, bytes, sampleRate, channels);
+        }
+
+        @Override
+        public void onPlayed(ByteBuffer buffer, int bytes, int sampleRate, int channels) {
+            onSpeakerPcm(buffer, bytes, sampleRate, channels);
+        }
+    };
     private static final DispatchQueue queue = new DispatchQueue("callRecorder");
 
     private final int account;
@@ -136,6 +149,7 @@ public class CallRecorder {
         }
         CallRecorder recorder = new CallRecorder(service.getAccount(), id, label);
         active = recorder;
+        org.webrtc.audio.CallAudioTap.listener = TAP;
         queue.postRunnable(recorder::open);
         BatteryDiary.log("call recording: started");
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.callRecordingChanged);
@@ -147,6 +161,7 @@ public class CallRecorder {
             return;
         }
         active = null;
+        org.webrtc.audio.CallAudioTap.listener = null;
         queue.postRunnable(recorder::finish);
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.callRecordingChanged);
     }

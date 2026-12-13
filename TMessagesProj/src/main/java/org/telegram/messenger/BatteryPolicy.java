@@ -239,7 +239,7 @@ public class BatteryPolicy {
             StringBuilder accounts = new StringBuilder();
             for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
                 if (UserConfig.getInstance(a).isClientActivated()) {
-                    boolean on = MessagesController.getNotificationsSettings(a).getBoolean("pushConnection", MessagesController.getInstance(a).backgroundConnection);
+                    boolean on = MessagesController.getNotificationsSettings(a).getBoolean("pushConnection", MessagesController.getInstance(a).config.backgroundConnection.get());
                     backgroundConnection |= on;
                     accounts.append(accounts.length() == 0 ? "" : ",").append("account").append(a).append(on ? ":on" : ":off");
                 }

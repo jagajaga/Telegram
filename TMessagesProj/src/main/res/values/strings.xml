@@ -12104,6 +12104,8 @@
     <string name="BatteryCallScreen60">Call screen at 60 Hz</string>
     <string name="BatteryCallTimeout">Screen turns off during voice calls</string>
     <string name="BatteryStoriesMobile">Preload stories on mobile data</string>
+    <string name="BatteryNews">News</string>
+    <string name="BatteryNewsInfo">The News tab, and the tracking of what you read in channels that feeds it. Off saves the timers it runs up to 10 times a second.</string>
     <string name="BatteryDiary">Battery diary</string>
     <string name="CallRecord">Record call</string>
     <string name="CallRecordStarted">Recording. Tap again to stop; long-press to always record this contact.</string>

@@ -344,6 +344,31 @@ public class BatteryPolicy {
     }
 
     /** Prefetch stories on mobile data (upstream behaviour). Default off: Wi-Fi only. */
+    private static volatile Boolean newsEnabled;
+
+    /**
+     * Telegram's News (the tab, the News buttons in channels) and the reading telemetry behind it: while a channel is
+     * open a timer measures every post on screen up to 10 times a second and reports it, the chat list is checked twice
+     * a second, and the News page keeps its own timer for as long as it exists. Off removes all of it. Default on.
+     */
+    public static boolean newsEnabled() {
+        Boolean value = newsEnabled;
+        if (value == null) {
+            newsEnabled = value = prefs().getBoolean("news", true);
+        }
+        return value;
+    }
+
+    public static void setNewsEnabled(boolean value) {
+        newsEnabled = value;
+        prefs().edit().putBoolean("news", value).apply();
+        BatteryDiary.log("efficiency: News " + (value ? "on" : "off"));
+        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            // the tabs and channels re-read newsFeedAllowed() on this, as on a news_feed config change
+            NotificationCenter.getInstance(a).postNotificationName(NotificationCenter.appConfigUpdated);
+        }
+    }
+
     public static boolean preloadStoriesOnMobile() {
         return prefs().getBoolean("storiesOnMobile", false);
     }

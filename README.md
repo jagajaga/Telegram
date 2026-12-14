@@ -10,6 +10,8 @@ An unofficial fork of [Telegram for Android](https://github.com/DrKLO/Telegram),
 
 **Much less battery in the background.** Media is downloaded only while the app is open; channel and muted-chat media loads when you open the chat; stories are preloaded on Wi‑Fi only. The background connection adapts its keep-alive to the carrier. Measured on one phone: background CPU went from about an hour a day to two or three minutes.
 
+**News can be switched off.** Settings → Data and Storage → Battery → News removes the News tab and the read tracking behind it, which in channels measures every post on screen up to 10 times a second and reports it to Telegram.
+
 **Calls use a fraction of the CPU.**
 - The app no longer keeps rendering the chat hidden behind the call screen — this was most of a call's cost.
 - During a voice call on a headset the screen follows the normal timeout instead of staying lit for the whole call.

@@ -6977,6 +6977,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
      */
     private void listViewTick() {
         if (initialDialogsType != DIALOGS_TYPE_DEFAULT) return; // a picker is not the chat list
+        if (!org.telegram.messenger.BatteryPolicy.newsEnabled()) { // fork: News and its telemetry switched off: no twice-a-second check
+            AndroidUtilities.cancelRunOnUIThread(listViewTick);
+            return;
+        }
         AndroidUtilities.cancelRunOnUIThread(listViewTick);
         AndroidUtilities.runOnUIThread(listViewTick, 500);
         RecyclerListView list = viewPages != null && viewPages[0] != null ? viewPages[0].listView : null;

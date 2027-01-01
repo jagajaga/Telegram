@@ -278,6 +278,9 @@ public class BatteryDiary {
         log(String.format(Locale.US, "%s session %s%s: cpu %d ms, rx %s, tx %s, pushes %d (woke network %d), background downloads %d, prefetched %d, alarms %d, connection changes %d",
             kind, formatDuration(duration), call ? " (call)" : "", cpu, AndroidUtilities.formatFileSize(Math.max(0, rx)), AndroidUtilities.formatFileSize(Math.max(0, tx)),
             sessionPushes, sessionPushWakes, sessionDownloads, sessionPrefetched, sessionAlarms, sessionConnections));
+        if ("background".equals(kind)) {
+            log("background traffic: " + BackgroundWakes.summary());
+        }
     }
 
     // ---- export ----

@@ -8,7 +8,7 @@ An unofficial fork of [Telegram for Android](https://github.com/DrKLO/Telegram),
 
 **Photos in the attach menu appear instantly.** A photo you just took is in the grid the moment you open the attach sheet. The official app rescans the whole gallery after a 2-second delay; this fork merges new photos into the existing list in milliseconds and loads thumbnails from the system cache, in parallel.
 
-**Much less battery in the background.** Media is downloaded only while the app is open; channel and muted-chat media loads when you open the chat; stories are preloaded on Wi‑Fi only. The background connection adapts its keep-alive to the carrier. Measured on one phone: background CPU went from about an hour a day to two or three minutes.
+**Much less battery in the background.** Media is downloaded only while the app is open; channel and muted-chat media loads when you open the chat; stories are preloaded on Wi‑Fi only. The connection that lets calls ring stays open, but only calls, mentions and chats with notifications on keep the network awake; activity in muted chats does not. Measured on one phone: background CPU went from about an hour a day to two or three minutes.
 
 **News can be switched off.** Settings → Data and Storage → Battery → News removes the News tab and the read tracking behind it, which in channels measures every post on screen up to 10 times a second and reports it to Telegram.
 

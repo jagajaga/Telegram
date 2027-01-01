@@ -1306,18 +1306,8 @@ void ConnectionsManager::onEngineEvent(uint64_t handle, EngineEvent &event) {
                 break;
             }
             session.skipNextUpdatesTooLong = false;
-            if (networkPaused) {
-                // In tgnet's sleep this session stands for its push connection (engineSessionSleeps), which the server
-                // sends an updatesTooLong only for what deserves a push; this session gets every update, so it wakes
-                // tgnet (its keep time, as a push does) at most every 30 s.
-                int64_t now = getCurrentTimeMonotonicMillis();
-                if (engine->lastUpdateWake == 0 || now - engine->lastUpdateWake >= 30000) {
-                    engine->lastUpdateWake = now;
-                    lastPauseTime = now;
-                    if (LOGS_ENABLED) DEBUG_D("account%d: engine update while sleeping: internal push", instanceNum);
-                    delegate->onInternalPushReceived(instanceNum);
-                }
-            }
+            // fork: in tgnet's sleep this session stands for its push connection (engineSessionSleeps) but gets every
+            // update. Upstream woke tgnet for any of them; here Java does, for those worth it (BackgroundWakes).
             NativeByteBuffer buffer(data, (uint32_t) length);
             delegate->onUnparsedMessageReceived(0, &buffer, ConnectionTypeGeneric, instanceNum);
             break;

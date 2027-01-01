@@ -52,10 +52,24 @@ jobs:
           df -h /
 
       - uses: actions/checkout@v4
+        if: runner.environment == 'github-hosted'
         with:
           ref: ${{ inputs.ref || github.sha }}
           fetch-depth: 300
-          clean: ${{ runner.environment == 'github-hosted' }}
+
+      # Full history on purpose: from a shallow copy GitHub sends all 950 MB again for a single new commit.
+      - name: Update the kept checkout
+        if: runner.environment == 'self-hosted'
+        env:
+          REF: ${{ inputs.ref || github.sha }}
+        run: |
+          if [ ! -d .git ]; then
+            git init -q .
+            git remote add origin "https://github.com/$GITHUB_REPOSITORY"
+          fi
+          git fetch -q --no-tags --recurse-submodules=no origin "$REF"
+          git checkout -q --force --detach FETCH_HEAD
+          git log -1 --oneline
 
       - name: Submodules at their pinned commits (shallow)
         run: .github/scripts/init-submodules.sh "$GITHUB_WORKSPACE"

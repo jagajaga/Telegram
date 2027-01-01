@@ -13,6 +13,10 @@ on:
         description: 'Publish a release (becomes the in-app update)'
         type: boolean
         default: false
+      hosted:
+        description: 'Build on a GitHub machine (slow, when our own is down)'
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       ref:
@@ -32,7 +36,9 @@ permissions:
 jobs:
   apk:
     name: beta apk (${{ inputs.abi || 'arm64-v8a' }})
-    runs-on: ubuntu-latest
+    # Our own runner keeps the checkout, the native build and a warm Gradle daemon between runs; it takes only this
+    # repository's pushes, schedules and manual runs.
+    runs-on: ${{ inputs.hosted && 'ubuntu-latest' || 'telegram-release' }}
     timeout-minutes: 300
     env:
       ABI: ${{ inputs.abi || 'arm64-v8a' }}
@@ -40,6 +46,7 @@ jobs:
       UPDATE_URL: https://github.com/${{ github.repository }}/releases/latest/download/latest.json
     steps:
       - name: Free disk space
+        if: runner.environment == 'github-hosted'
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/powershell /usr/local/share/chromium /usr/local/lib/node_modules /opt/hostedtoolcache/CodeQL
           df -h /
@@ -48,21 +55,26 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           fetch-depth: 300
+          clean: ${{ runner.environment == 'github-hosted' }}
 
       - name: Submodules at their pinned commits (shallow)
         run: .github/scripts/init-submodules.sh "$GITHUB_WORKSPACE"
 
       - uses: actions/setup-java@v4
+        if: runner.environment == 'github-hosted'
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Android SDK components
+        if: runner.environment == 'github-hosted'
         run: |
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018" "cmake;3.22.1" "platforms;android-36" "build-tools;36.0.0" > /dev/null
           echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
-          printf 'sdk.dir=%s\nBETA_PUBLIC_URL=%s\n' "$ANDROID_SDK_ROOT" "$UPDATE_URL" > local.properties
+
+      - name: Local properties
+        run: printf 'sdk.dir=%s\nBETA_PUBLIC_URL=%s\n' "$ANDROID_SDK_ROOT" "$UPDATE_URL" > local.properties
 
       - name: Signing key and API credentials from secrets
         env:
@@ -113,21 +125,29 @@ jobs:
           head -5 TMessagesProj_AppHockeyApp/src/main/assets/fork-changelog.txt
 
       - uses: gradle/actions/setup-gradle@v4
+        if: runner.environment == 'github-hosted'
 
       - name: Build
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          # a daemon started here must outlive the job: the runner kills processes that carry its id
+          RUNNER_TRACKING_ID: ''
         run: |
           args=(-PabiFilters="$ABI" -PAPP_VERSION_CODE=${{ steps.version.outputs.code }} -PDEBUG_VERSION=false)
           if [ -n "$KEYSTORE_PASSWORD" ]; then
-            args+=(-PRELEASE_STORE_PASSWORD="$KEYSTORE_PASSWORD" -PRELEASE_KEY_PASSWORD="$KEYSTORE_PASSWORD" -PRELEASE_KEY_ALIAS="${KEY_ALIAS:-telegram-fork}")
+            # through the environment: arguments are visible to every user of the machine
+            export ORG_GRADLE_PROJECT_RELEASE_STORE_PASSWORD="$KEYSTORE_PASSWORD" ORG_GRADLE_PROJECT_RELEASE_KEY_PASSWORD="$KEYSTORE_PASSWORD" ORG_GRADLE_PROJECT_RELEASE_KEY_ALIAS="${KEY_ALIAS:-telegram-fork}"
           fi
-          ./gradlew --no-daemon :TMessagesProj_AppHockeyApp:assembleAfatHA_public "${args[@]}"
+          [ "${{ runner.environment }}" = github-hosted ] && args+=(--no-daemon)
+          # the mapping would go to the Crashlytics project of the original app
+          ./gradlew :TMessagesProj_AppHockeyApp:assembleAfatHA_public \
+            -x :TMessagesProj_AppHockeyApp:uploadCrashlyticsMappingFileAfatHA_public "${args[@]}"
 
       - name: Package
         id: apk
         run: |
+          rm -f Telegram-fork-*.apk
           src=$(ls TMessagesProj_AppHockeyApp/build/outputs/apk/afat/HA_public/*.apk | head -1)
           apk="Telegram-fork-${{ steps.version.outputs.name }}-${{ steps.version.outputs.code }}-${ABI//,/-}.apk"
           cp "$src" "$apk"
@@ -146,6 +166,7 @@ jobs:
           df -h /
 
       - uses: actions/upload-artifact@v4
+        if: env.DO_RELEASE != 'true'
         with:
           name: ${{ steps.apk.outputs.path }}
           path: |
@@ -165,3 +186,7 @@ jobs:
             --title "Telegram fork ${{ steps.version.outputs.name }} (${{ steps.version.outputs.code }})" \
             --notes "$notes" \
             "${{ steps.apk.outputs.path }}" latest.json
+
+      - name: Put the signing key and credentials away
+        if: always() && runner.environment == 'self-hosted'
+        run: git checkout -- TMessagesProj/config TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java TMessagesProj_AppHockeyApp/src/main/assets

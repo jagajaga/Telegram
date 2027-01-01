@@ -125,7 +125,7 @@ public class BatteryPolicy {
             return true;
         }
         if (!prefetchChannelMedia() && message.peer_id.channel_id != 0) {
-            TLRPC.Chat chat = MessagesController.getInstance(account).getChat(message.peer_id.channel_id);
+            org.telegram.tlgen.TLGen_Chat chat = MessagesController.getInstance(account).getChat(message.peer_id.channel_id);
             if (chat == null || ChatObject.isChannel(chat)) {
                 return false;
             }

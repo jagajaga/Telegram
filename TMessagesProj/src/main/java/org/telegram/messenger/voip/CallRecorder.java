@@ -134,7 +134,7 @@ public class CallRecorder {
         final String label;
         final long id;
         if (service.privateCall != null && service.getUser() != null) {
-            TLRPC.User user = service.getUser();
+            org.telegram.tlgen.TLGen_User user = service.getUser();
             label = "Call with " + ContactsController.formatName(user.first_name, user.last_name);
             id = user.id;
         } else if (service.groupCall != null) {

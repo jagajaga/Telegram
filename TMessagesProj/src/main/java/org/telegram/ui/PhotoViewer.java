@@ -256,6 +256,7 @@ import org.telegram.ui.Components.FilterShaders;
 import org.telegram.ui.Components.FloatSeekBarAccessibilityDelegate;
 import org.telegram.ui.Components.IntSeekBarAccessibilityDelegate;
 import org.telegram.ui.Components.Forum.ForumUtilities;
+import org.telegram.ui.Components.ForwardOptions;
 import org.telegram.ui.Components.GestureDetector2;
 import org.telegram.ui.Components.GroupedPhotosListView;
 import org.telegram.ui.Components.HideViewAfterAnimation;
@@ -5358,6 +5359,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         DialogsActivity fragment = new DialogsActivity(args);
                         final ArrayList<MessageObject> fmessages = new ArrayList<>();
                         fmessages.add(currentMessageObject);
+                        fragment.forwardOptions = new ForwardOptions(currentAccount, fmessages);
                         final ChatActivity parentChatActivityFinal = parentChatActivity;
                         fragment.setDelegate((fragment1, dids, message, param, notify, scheduleDate, scheduleRepeatPeriod, topicsFragment) -> {
                             if (dids.size() > 1 || dids.get(0).dialogId == UserConfig.getInstance(currentAccount).getClientUserId() || message != null) {
@@ -5366,7 +5368,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                                     if (message != null) {
                                         SendMessagesHelper.getInstance(currentAccount).sendMessage(SendMessagesHelper.SendMessageParams.of(message.toString(), did, null, null, null, true, null, null, null, true, 0, 0, null, false));
                                     }
-                                    SendMessagesHelper.getInstance(currentAccount).sendMessage(fmessages, did, false, false, true, 0, 0);
+                                    SendMessagesHelper.getInstance(currentAccount).sendMessage(fmessages, did, fragment1.forwardOptions.hideSenderName, fragment1.forwardOptions.hideCaption, true, 0, 0);
                                 }
                                 fragment1.finishFragment();
                                 if (parentChatActivityFinal != null) {
@@ -5396,7 +5398,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                                     ForumUtilities.applyTopic(chatActivity, topicKey);
                                 }
                                 if (((LaunchActivity) parentActivity).presentFragment(chatActivity, true, false)) {
-                                    chatActivity.showFieldPanelForForward(true, fmessages);
+                                    chatActivity.showFieldPanelForForward(true, fmessages, fragment1.forwardOptions);
                                 } else {
                                     fragment1.finishFragment();
                                 }

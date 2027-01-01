@@ -11894,6 +11894,9 @@ public class ChatActivity extends BaseFragment implements
                     args.putInt("messagesCount", messagePreviewParams.forwardMessages == null ? 0 : messagePreviewParams.forwardMessages.messages.size());
                     args.putBoolean("canSelectTopics", true);
                     final DialogsActivity fragment = new DialogsActivity(args);
+                    if (forward && messagePreviewParams.forwardMessages != null) {
+                        fragment.forwardOptions = new ForwardOptions(currentAccount, messagePreviewParams.forwardMessages.messages).from(messagePreviewParams);
+                    }
                     fragment.setDelegate(ChatActivity.this);
                     presentFragment(fragment);
                 }
@@ -13113,6 +13116,13 @@ public class ChatActivity extends BaseFragment implements
         args.putBoolean("hasInvoice", hasInvoice);
         args.putBoolean("canSelectTopics", true);
         DialogsActivity fragment = new DialogsActivity(args);
+        final ArrayList<MessageObject> forwardMessages = new ArrayList<>();
+        for (int a = 0; a < 2; a++) {
+            for (int b = 0; b < selectedMessagesIds[a].size(); b++) {
+                forwardMessages.add(selectedMessagesIds[a].valueAt(b));
+            }
+        }
+        fragment.forwardOptions = new ForwardOptions(currentAccount, forwardMessages);
         fragment.setDelegate(ChatActivity.this);
         presentFragment(fragment);
     }
@@ -15687,6 +15697,13 @@ public class ChatActivity extends BaseFragment implements
         showFieldPanel(show, null, null, messageObjectsToForward, null, true, 0, null, false, 0, true);
     }
 
+    private ForwardOptions pendingForwardOptions;
+    public void showFieldPanelForForward(boolean show, ArrayList<MessageObject> messageObjectsToForward, ForwardOptions options) {
+        pendingForwardOptions = options;
+        showFieldPanelForForward(show, messageObjectsToForward);
+        pendingForwardOptions = null;
+    }
+
     public void showFieldPanelForReply(MessageObject messageObjectToReply) {
         showFieldPanel(true, messageObjectToReply, null, null, null, true, 0, null, false, 0, true);
     }
@@ -16139,6 +16156,9 @@ public class ChatActivity extends BaseFragment implements
                     messagePreviewParams.attach(forwardingPreviewView);
                 }
                 messagePreviewParams.updateForward(messageObjectsToForward, dialog_id);
+                if (pendingForwardOptions != null) {
+                    pendingForwardOptions.applyTo(messagePreviewParams);
+                }
                 if (messagePreviewParams.isEmpty() && editingMessageObject == null) {
                     messagePreviewParams = null;
                 }
@@ -35452,6 +35472,7 @@ public class ChatActivity extends BaseFragment implements
                 args.putBoolean("hasInvoice", forwardingMessage.isInvoice());
                 args.putBoolean("canSelectTopics", true);
                 DialogsActivity fragment = new DialogsActivity(args);
+                fragment.forwardOptions = new ForwardOptions(currentAccount, forwardingMessageGroup != null ? forwardingMessageGroup.messages : Collections.singletonList(forwardingMessage));
                 fragment.setDelegate(this);
                 presentFragment(fragment);
                 break;
@@ -36556,6 +36577,7 @@ public class ChatActivity extends BaseFragment implements
 
                 messagePreviewParams = null;
                 hideFieldPanel(false);
+                final ForwardOptions forwardOptions = fragment.forwardOptions;
                 for (int a = 0; a < dids.size(); a++) {
                     final long did = dids.get(a).dialogId;
                     final Long price = prices == null ? (Long) 0L : prices.get(did);
@@ -36567,7 +36589,7 @@ public class ChatActivity extends BaseFragment implements
                         params.suggestionParams = messageSuggestionParams;
                         getSendMessagesHelper().sendMessage(params);
                     }
-                    getSendMessagesHelper().sendMessage(fmessages, did, false, false, notify, scheduleDate, scheduleRepeatPeriod, null, -1, price == null ? 0 : price, getSendMonoForumPeerId(), getSendMessageSuggestionParams());
+                    getSendMessagesHelper().sendMessage(fmessages, did, forwardOptions != null && forwardOptions.hideSenderName, forwardOptions != null && forwardOptions.hideCaption, notify, scheduleDate, scheduleRepeatPeriod, null, -1, price == null ? 0 : price, getSendMonoForumPeerId(), getSendMessageSuggestionParams());
                 }
                 fragment.finishFragment();
                 createUndoView();
@@ -36654,7 +36676,7 @@ public class ChatActivity extends BaseFragment implements
                         };
                         chatActivity.showFieldPanelForReplyQuote(replyingMessageObject, replyingQuote);
                     } else {
-                        chatActivity.showFieldPanelForForward(true, fmessages);
+                        chatActivity.showFieldPanelForForward(true, fmessages, fragment.forwardOptions);
                     }
                     if (chatActivity.getDialogId() == getDialogId() && !AndroidUtilities.isTablet()) {
                         removeSelfFromStack();
@@ -36682,7 +36704,7 @@ public class ChatActivity extends BaseFragment implements
                 if (fragment.isQuote && replyingMessageObject != null) {
                     showFieldPanelForReplyQuote(replyingMessageObject, replyingQuote);
                 } else {
-                    showFieldPanelForForward(true, fmessages);
+                    showFieldPanelForForward(true, fmessages, fragment.forwardOptions);
                 }
                 if (AndroidUtilities.isTablet()) {
                     hideActionMode();

@@ -231,6 +231,7 @@ import org.telegram.ui.Components.FloatingDebug.FloatingDebugProvider;
 import org.telegram.ui.Components.FolderBottomSheet;
 import org.telegram.ui.Components.FolderDrawable;
 import org.telegram.ui.Components.ForegroundColorSpanThemable;
+import org.telegram.ui.Components.ForwardOptions;
 import org.telegram.ui.Components.Forum.ForumUtilities;
 import org.telegram.ui.Components.FragmentContextView;
 import org.telegram.ui.Components.ItemOptions;
@@ -682,6 +683,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     public int scheduleDate;
     public int scheduleRepeatPeriod;
     public boolean forceDocument;
+    /** set by whoever forwards messages through this picker: adds the hide name / hide caption rows to the send menu */
+    public ForwardOptions forwardOptions;
 
     private int canReadCount;
     private int canPinCount;
@@ -12170,7 +12173,20 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         final boolean multipleMedia = sharedMediaEntries != null && sharedMediaEntries.size() > 1;
 
-        ItemOptions.makeOptions(this, view)
+        final ItemOptions sendOptions = ItemOptions.makeOptions(this, view);
+        if (forwardOptions != null) {
+            for (View row : forwardOptions.createRows(getParentActivity(), getResourceProvider(), () -> {
+                sendOptions.dismiss();
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.star_premium_2, AndroidUtilities.replaceSingleTag(getString(R.string.ForwardHideSenderNamePremium), () ->
+                    showDialog(new PremiumFeatureBottomSheet(DialogsActivity.this, PremiumPreviewFragment.PREMIUM_FEATURE_RICH_EDITOR, true))
+                )).show();
+            })) {
+                sendOptions.addView(row);
+            }
+            sendOptions.addGap();
+        }
+        sendOptions
+            .addIf(forwardOptions != null, R.drawable.msg_send, getString(R.string.SendMessage), () -> writeButton.performClick())
             .addIf(canSendDocs, R.drawable.msg_sendfile, LocaleController.getString(multipleMedia ? R.string.SendAsFiles : R.string.SendAsFile), () -> {
                 this.forceDocument = true;
                 if (delegate == null || selectedDialogs.isEmpty()) {

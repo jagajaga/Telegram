@@ -4738,6 +4738,13 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             args.putBoolean("canSelectTopics", true);
             args.putInt("dialogsType", DialogsActivity.DIALOGS_TYPE_FORWARD);
             DialogsActivity fragment = new DialogsActivity(args);
+            final ArrayList<MessageObject> forwardMessages = new ArrayList<>();
+            for (int a = 1; a >= 0; a--) {
+                for (int b = 0; b < selectedFiles[a].size(); b++) {
+                    forwardMessages.add(selectedFiles[a].valueAt(b));
+                }
+            }
+            fragment.forwardOptions = new ForwardOptions(profileActivity.getCurrentAccount(), forwardMessages);
             fragment.setDelegate((fragment1, dids, message, param, notify, scheduleDate, scheduleRepeatPeriod, topicsFragment) -> {
                 ArrayList<MessageObject> fmessages = new ArrayList<>();
                 for (int a = 1; a >= 0; a--) {
@@ -4766,7 +4773,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                         if (message != null) {
                             profileActivity.getSendMessagesHelper().sendMessage(SendMessagesHelper.SendMessageParams.of(message.toString(), did, null, null, null, true, null, null, null, true, 0, 0, null, false));
                         }
-                        profileActivity.getSendMessagesHelper().sendMessage(fmessages, did, false, false, true, 0, 0);
+                        profileActivity.getSendMessagesHelper().sendMessage(fmessages, did, fragment1.forwardOptions.hideSenderName, fragment1.forwardOptions.hideCaption, true, 0, 0);
                     }
                     fragment1.finishFragment();
                     UndoView undoView = null;
@@ -4802,7 +4809,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     ChatActivity chatActivity = new ChatActivity(args1);
                     ForumUtilities.applyTopic(chatActivity, dids.get(0));
                     fragment1.presentFragment(chatActivity, true);
-                    chatActivity.showFieldPanelForForward(true, fmessages);
+                    chatActivity.showFieldPanelForForward(true, fmessages, fragment1.forwardOptions);
                 }
                 return true;
             });
